@@ -59,6 +59,7 @@ function Options:OnFilters()
 	self:AddCheck {set = 'learn', text = 'Learning'}
 
 	self:AddHeader(CALENDAR_FILTERS)
+	self:AddCheck {set = 'protectLowPoorGear', text = 'ProtectLowPoorGear', char = true}
 	self:AddCheck {set = 'unusable', text = 'Unusable', char = true}
 	self:AddCheck {set = 'equip', text = 'LowEquip', char = true}
 	self:AddTreshold ('equip')

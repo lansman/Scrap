@@ -66,6 +66,11 @@ end
 
 function Scrap:OnSettings()
 	self.sets, self.charsets = self:SetDefaults(Scrap_Sets or {}, self.Defaults), self:SetDefaults(Scrap_CharSets or {}, self.CharDefaults)
+	-- Owner preference: apply once per character/profile, then respect later edits.
+	if not self.charsets.lowPoorGearSaleDefaultApplied then
+		self.charsets.protectLowPoorGear = false
+		self.charsets.lowPoorGearSaleDefaultApplied = true
+	end
 	self.junk = self:SetDefaults(self.charsets.share and self.sets.list or self.charsets.list, self.BaseList)
 	self:SendSignal('LIST_CHANGED')
 end
@@ -173,7 +178,7 @@ function Scrap:IsFiltered(id, ...)
 				if quality == POOR then
 					isJunk = (valuable
 						and bind ~= BIND_EQUIP
-						and (level > SHOULDER_BREAKPOINT or (slot ~= 'INVTYPE_SHOULDER' and level > INTRO_BREAKPOINT) or Search:IsUnusable(id)))
+						and (self.charsets.protectLowPoorGear == false or level > SHOULDER_BREAKPOINT or (slot ~= 'INVTYPE_SHOULDER' and level > INTRO_BREAKPOINT) or Search:IsUnusable(id)))
 				elseif bound then
 					if quality == COMMON then
 						isJunk = Search:IsUnusable(id)
