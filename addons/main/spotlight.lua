@@ -14,6 +14,7 @@ local R,G,B = C.Item.GetItemQualityColor(0)
 function Spotlight:OnLoad()
 	self.Glows, self.Icons, self.SaleMarks = {}, {}, {}
 	self:RegisterSignal('LIST_CHANGED', 'UpdateAll')
+	self:RegisterEvent('BAG_UPDATE_DELAYED', 'UpdateAll')
 	self:RegisterEvent('PLAYER_EQUIPMENT_CHANGED', function()
 		if Scrap.sets.markWhiteGear then self:UpdateAll() end
 	end)
@@ -27,12 +28,17 @@ function Spotlight:OnLoad()
 	local update = GenerateClosure(self.UpdateContainer, self)
 	if ContainerFrame_Update then
 		hooksecurefunc('ContainerFrame_Update', update)
-	else
-		hooksecurefunc(ContainerFrameCombinedBags, 'Update', update)
-		self:IterateFrames('ContainerFrame', function(frame)
-			hooksecurefunc(frame, 'Update', update)
-		end)
 	end
+	local function HookContainer(frame)
+		if frame and frame.UpdateItems then
+			-- UpdateItems can finish painting after the outer Update hook.
+			hooksecurefunc(frame, 'UpdateItems', update)
+		elseif frame and not ContainerFrame_Update and frame.Update then
+			hooksecurefunc(frame, 'Update', update)
+		end
+	end
+	HookContainer(ContainerFrameCombinedBags)
+	self:IterateFrames('ContainerFrame', HookContainer)
 end
 
 function Spotlight:UpdateAll()
@@ -43,7 +49,9 @@ end
 function Spotlight:UpdateContainer(frame)
 	if frame then
 		local update = GenerateClosure(self.UpdateButton, self, frame)
-		if frame.Items then
+		if frame.EnumerateValidItems then
+			for _, button in frame:EnumerateValidItems() do update(button) end
+		elseif frame.Items then
 			TableUtil.Execute(frame.Items, update)
 		else
 			self:IterateFrames(frame:GetName() .. 'Item', update)
@@ -53,7 +61,8 @@ end
 
 function Spotlight:UpdateButton(frame, button)
 	if button:IsShown() then
-		local bag, slot = button.bagID or frame:GetID(), button:GetID()
+		local bag = button.GetBagID and button:GetBagID() or button.bagID or frame:GetID()
+		local slot = button:GetID()
 		local id = C.Container.GetContainerItemID(bag, slot)
 		local isJunk, recommended
 		if id then
@@ -72,6 +81,7 @@ function Spotlight:UpdateButton(frame, button)
 		if button.IconBorder then
 			button.IconBorder:SetAlpha(glow:IsShown() and 0 or 1)
 		end
+		return icon:IsShown()
 	end
 end
 
