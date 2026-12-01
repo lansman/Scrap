@@ -31,6 +31,8 @@ L.ListDescription = 'These options allow you to configure your junk list and aut
 L.Behaviour = 'Behavior'
 L.AutoSell = 'Automatically Sell'
 L.AutoSellTip = 'If enabled, Scrap will automatically sell your junk when you visit a merchant.'
+L.SellOutdatedWhiteGear = 'Sell Outdated White Equipment'
+L.SellOutdatedWhiteGearTip = 'With Best Sale, sells white equipment you have outgrown if it was marked for vendor sale in your bags before you opened the merchant. Enable Auto Sell to sell on opening.'
 L.AutoRepair = 'Automatically Repair'
 L.AutoRepairTip = 'If enabled, Scrap will automatically repair your armor when you visit a merchant.'
 L.DestroyWorthless = 'Destroy Worthless'
@@ -45,8 +47,6 @@ L.Glow = 'Glowing Borders'
 L.GlowTip = 'If enabled, |cffBBBBBBgray|r glowing borders will appear on your Scrap items.'
 L.Icons = 'Coin Icons'
 L.IconsTip = 'If enabled, small gold coins will appear on your Scrap items.'
-L.MarkWhiteGear = 'Mark outdated white equipment'
-L.MarkWhiteGearTip = "Shows a silver coin on white gear you have outgrown. This mark is a recommendation and does not add the item to Scrap's junk list."
 L.SellPrices = 'Tooltip Prices'
 L.SellPricesTip = 'If enabled, item sale prices will be shown in tooltips even when not at a merchant.'
 

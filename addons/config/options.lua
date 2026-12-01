@@ -37,6 +37,9 @@ function Options:OnMain()
 
 	self:AddHeader(L.Behaviour)
 	self:AddCheck {set = 'sell', text = 'AutoSell'}
+	if Scrap.Spotlight then
+		self:AddCheck {set = 'markWhiteGear', text = 'SellOutdatedWhiteGear'}
+	end
 	self:AddCheck {set = 'repair', text = 'AutoRepair'}
 	self:AddCheck {set = 'guild', text = 'GuildRepair', parent = 'repair'}
 	self:AddCheck {set = 'safe', text = 'SafeMode'}
@@ -44,9 +47,6 @@ function Options:OnMain()
 
 	self:AddHeader(L.Visuals)
 	self:AddCheck {set = 'icons', text = 'Icons'}
-	if Scrap.Spotlight then
-		self:AddCheck {set = 'markWhiteGear', text = 'MarkWhiteGear'}
-	end
 	self:AddCheck {set = 'glow', text = 'Glow'}
 
 	if LE_EXPANSION_LEVEL_CURRENT == LE_EXPANSION_CLASSIC then
