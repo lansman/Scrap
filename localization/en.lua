@@ -45,6 +45,8 @@ L.Glow = 'Glowing Borders'
 L.GlowTip = 'If enabled, |cffBBBBBBgray|r glowing borders will appear on your Scrap items.'
 L.Icons = 'Coin Icons'
 L.IconsTip = 'If enabled, small gold coins will appear on your Scrap items.'
+L.MarkWhiteGear = 'Mark outdated white equipment'
+L.MarkWhiteGearTip = "Shows a silver coin on white gear you have outgrown. This mark is a recommendation and does not add the item to Scrap's junk list."
 L.SellPrices = 'Tooltip Prices'
 L.SellPricesTip = 'If enabled, item sale prices will be shown in tooltips even when not at a merchant.'
 

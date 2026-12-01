@@ -75,7 +75,13 @@ end
 
 function Scrap:IsJunk(id, ...)
 	if id and self.junk and self.junk[id] ~= false then
-		return self.junk[id] or (self.sets.learn and (self.charsets.auto[id] or 0) > .5) or self:IsFiltered(id, ...)
+		local junk = self.junk[id] or (self.sets.learn and (self.charsets.auto[id] or 0) > .5) or self:IsFiltered(id, ...)
+		local bag, slot, includeRecommendation = ...
+		if includeRecommendation and not junk then
+			-- The optional second result is only for bag icons.
+			return junk, self:IsOutdatedWhiteGear(id, bag, slot)
+		end
+		return junk
 	end
 end
 
@@ -235,6 +241,97 @@ function Scrap:IsBelowEquipped(slot, level, canEmpty)
 		return level < (C.Item.GetCurrentItemLevel(item) or 0) * self.charsets.equipLvl
 	end
 	return canEmpty
+end
+
+local ACCESSORY_SLOTS = {NECK = true, FINGER = true, TRINKET = true, HOLDABLE = true, RELIC = true}
+
+local function NumberPattern(template)
+	if not template then return end
+	local ok, example = pcall(string.format, template, 12345)
+	if not ok then return end
+	local first, last = example:find('12345[.,]?0*')
+	if first then
+		return '^' .. example:sub(1, first - 1):gsub('%W', '%%%0')
+			.. '(%d+[.,]?%d*)' .. example:sub(last + 1):gsub('%W', '%%%0') .. '$'
+	end
+end
+
+local armorPattern, dpsPattern = NumberPattern(ARMOR_TEMPLATE), NumberPattern(DPS_TEMPLATE)
+
+local function TooltipNumber(link, pattern)
+	if not pattern or not C_TooltipInfo or not C_TooltipInfo.GetHyperlink then return end
+	local data = C_TooltipInfo.GetHyperlink(link)
+	for _, line in ipairs(data and data.lines or {}) do
+		local text = line.leftText
+		if not (issecretvalue and issecretvalue(text)) and type(text) == 'string' then
+			local value = text:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):match(pattern)
+			if value then return tonumber((value:gsub(',', '.'))) end
+		end
+	end
+end
+
+local function Armor(link)
+	local fromTooltip = TooltipNumber(link, armorPattern)
+	if fromTooltip then return fromTooltip end
+	local getStats = C.Item.GetItemStats or GetItemStats
+	local stats = getStats and getStats(link)
+	return stats and stats.RESISTANCE0_NAME
+end
+
+local function Metric(link, class, slot, level)
+	if class == WEAPON then return TooltipNumber(link, dpsPattern) end
+	if ACCESSORY_SLOTS[slot] then return level end
+	return Armor(link)
+end
+
+local function ComparisonSlots(slot)
+	if slot == 'FINGER' or slot == 'TRINKET' then return slot .. '1', slot .. '2' end
+	if slot == '2HWEAPON' then return 'MAINHAND', 'OFFHAND', true end
+	if slot == 'WEAPON' then
+		return 'MAINHAND', CanDualWield and CanDualWield() and 'OFFHAND' or nil
+	end
+	return ACTUAL_SLOTS[slot] or slot
+end
+
+local function WaitForWhiteGear(scrap, item)
+	local id = C.Item.GetItemInfoInstant(item)
+	if id then
+		scrap.whiteGearPending = scrap.whiteGearPending or {}
+		scrap.whiteGearPending[id] = true
+	end
+end
+
+function Scrap:IsOutdatedWhiteGear(id, bag, slot)
+	local item = bag and slot and C.Container.GetContainerItemLink(bag, slot) or id
+	local _, link, quality, level, _, _, _, _, equip, _, price, class, subclass = C.Item.GetItemInfo(item)
+	if not quality then
+		WaitForWhiteGear(self, item)
+		return
+	end
+	if quality ~= COMMON or (price or 0) <= 0 or (class ~= ARMOR and class ~= WEAPON)
+		or not equip or equip == '' or equip == 'INVTYPE_BODY' or equip == 'INVTYPE_TABARD'
+		or (class == WEAPON and subclass == FISHING_POLE) or Search:IsQuestItem(id) then return end
+
+	link = type(item) == 'string' and item or link
+	if not link then return end
+	local kind = equip:sub(9)
+	local first, second, emptySecond = ComparisonSlots(kind)
+	local function IsBetter(slotName, canEmpty)
+		local slotID = _G['INVSLOT_' .. slotName]
+		if not slotID then return end
+		local worn = GetInventoryItemLink('player', slotID)
+		if not worn then return canEmpty and not GetInventoryItemID('player', slotID) end
+		local _, _, wornQuality, wornLevel = C.Item.GetItemInfo(worn)
+		if not wornQuality then
+			WaitForWhiteGear(self, worn)
+			return
+		end
+		if wornQuality ~= COMMON then return wornQuality >= UNCOMMON end
+		local bagValue, wornValue = Metric(link, class, kind, level), Metric(worn, class, kind, wornLevel)
+		return bagValue and wornValue and wornValue > bagValue
+	end
+
+	return IsBetter(first) and (not second or IsBetter(second, emptySecond))
 end
 
 function Scrap:IsLowConsumable(level)

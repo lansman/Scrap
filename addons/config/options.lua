@@ -44,6 +44,9 @@ function Options:OnMain()
 
 	self:AddHeader(L.Visuals)
 	self:AddCheck {set = 'icons', text = 'Icons'}
+	if Scrap.Spotlight then
+		self:AddCheck {set = 'markWhiteGear', text = 'MarkWhiteGear'}
+	end
 	self:AddCheck {set = 'glow', text = 'Glow'}
 
 	if LE_EXPANSION_LEVEL_CURRENT == LE_EXPANSION_CLASSIC then

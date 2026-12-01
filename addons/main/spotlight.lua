@@ -12,8 +12,17 @@ local R,G,B = C.Item.GetItemQualityColor(0)
 --[[ Display ]]--
 
 function Spotlight:OnLoad()
-	self.Glows, self.Icons = {}, {}
+	self.Glows, self.Icons, self.SaleMarks = {}, {}, {}
 	self:RegisterSignal('LIST_CHANGED', 'UpdateAll')
+	self:RegisterEvent('PLAYER_EQUIPMENT_CHANGED', function()
+		if Scrap.sets.markWhiteGear then self:UpdateAll() end
+	end)
+	self:RegisterEvent('GET_ITEM_INFO_RECEIVED', function(_, itemID, success)
+		if Scrap.whiteGearPending and Scrap.whiteGearPending[itemID] then
+			Scrap.whiteGearPending[itemID] = nil
+			if success and Scrap.sets.markWhiteGear then self:UpdateAll() end
+		end
+	end)
 
 	local update = GenerateClosure(self.UpdateContainer, self)
 	if ContainerFrame_Update then
@@ -46,13 +55,19 @@ function Spotlight:UpdateButton(frame, button)
 	if button:IsShown() then
 		local bag, slot = button.bagID or frame:GetID(), button:GetID()
 		local id = C.Container.GetContainerItemID(bag, slot)
-		local isJunk = id and Scrap:IsJunk(id, bag, slot)
+		local isJunk, recommended
+		if id then
+			isJunk, recommended = Scrap:IsJunk(id, bag, slot, Scrap.sets.markWhiteGear)
+		end
 
 		local icon = (button.JunkIcon or self.Icons[button] or self:NewIcon(button))
 		local glow = (self.Glows[button] or self:NewGlow(button))
+		local mark = self.SaleMarks[button]
+		if recommended and not mark then mark = self:NewSaleMark(button) end
 
 		icon:SetShown(isJunk and Scrap.sets.icons)
 		glow:SetShown(isJunk and Scrap.sets.glow)
+		if mark then mark:SetShown(recommended) end
 
 		if button.IconBorder then
 			button.IconBorder:SetAlpha(glow:IsShown() and 0 or 1)
@@ -84,6 +99,16 @@ function Spotlight:NewGlow(button)
 
 	self.Glows[button] = glow
 	return glow
+end
+
+function Spotlight:NewSaleMark(button)
+	local icon = button:CreateTexture(nil, 'OVERLAY')
+	icon:SetTexture('Interface/MoneyFrame/UI-SilverIcon')
+	icon:SetPoint('TOPLEFT', 2, -2)
+	icon:SetSize(13, 13)
+
+	self.SaleMarks[button] = icon
+	return icon
 end
 
 function Spotlight:NewIcon(button)
