@@ -67,6 +67,15 @@ function Spotlight:UpdateButton(frame, button)
 		local isJunk, recommended
 		if id then
 			isJunk, recommended = Scrap:IsJunk(id, bag, slot, Scrap.sets.markWhiteGear)
+			if isJunk and C.Container.GetContainerItemInfo then
+				local item = C.Container.GetContainerItemInfo(bag, slot)
+				if item and (not issecrettable or not issecrettable(item)) then
+					local quality = item.quality
+					if (not issecretvalue or not issecretvalue(quality)) and quality == 1 then
+						isJunk = Scrap:CanSellWhiteGear(id, bag, slot)
+					end
+				end
+			end
 		end
 
 		local icon = (button.JunkIcon or self.Icons[button] or self:NewIcon(button))

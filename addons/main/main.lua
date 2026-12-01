@@ -339,6 +339,12 @@ function Scrap:IsOutdatedWhiteGear(id, bag, slot)
 	return IsBetter(first) and (not second or IsBetter(second, emptySecond))
 end
 
+function Scrap:CanSellWhiteGear(id, bag, slot)
+	if not self.sets.markWhiteGear then return false end
+	local ok, outdated = pcall(self.IsOutdatedWhiteGear, self, id, bag, slot)
+	return ok and (not issecretvalue or not issecretvalue(outdated)) and outdated == true
+end
+
 function Scrap:IsLowConsumable(level)
 	return level > 1 and level < UnitLevel('player')  * self.charsets.consumableLvl
 end

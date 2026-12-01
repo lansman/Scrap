@@ -191,18 +191,38 @@ end
 
 --[[ Actions ]]--
 
+function Button:IterateSaleItems()
+	local nextJunk = Scrap:IterateJunk()
+	return function()
+		for bag, slot, id in nextJunk do
+			local item = C.Container.GetContainerItemInfo(bag, slot)
+			if item and (not issecrettable or not issecrettable(item)) then
+				local quality = item.quality
+				local api = WhatToDisenchantVendorCompareAPI
+				if (not issecretvalue or not issecretvalue(quality)) and type(quality) == 'number'
+					and (quality ~= 1 or Scrap:CanSellWhiteGear(id, bag, slot)
+						and api and api.WhiteGearWasMarked and api.WhiteGearWasMarked(id, bag, slot, item)) then
+					return bag, slot, id, item
+				end
+			end
+		end
+	end
+end
+
 function Button:Sell()
 	self.saleTotal = self.saleTotal or self:GetReport()
 
 	local count = 0
 	local deleted = false
 
-	for bag, slot, id in Scrap:IterateJunk() do
-		if not C.Container.GetContainerItemInfo(bag, slot).isLocked then
+	for bag, slot, id, item in self:IterateSaleItems() do
+		if not item.isLocked then
 			local value = select(11, C.Item.GetItemInfo(id)) or 0
 			if value > 0 then
+				local api = WhatToDisenchantVendorCompareAPI
+				if api and api.ClearSalePreview then api.ClearSalePreview(bag, slot) end
 				C.Container.UseContainerItem(bag, slot)
-			elseif Scrap.sets.destroy and not deleted then
+			elseif item.quality ~= 1 and Scrap.sets.destroy and not deleted then
 				C.Container.PickupContainerItem(bag, slot)
 				DeleteCursorItem() -- can only delete one per click
 				deleted = true
@@ -230,11 +250,10 @@ function Button:GetReport()
 	local qualities = {}
 	local total = 0
 
-	for bag, slot in Scrap:IterateJunk() do
-		local item = C.Container.GetContainerItemInfo(bag, slot)
+	for _, _, id, item in self:IterateSaleItems() do
 		if not item.isLocked and item.quality then
 			qualities[item.quality] = (qualities[item.quality] or 0) + item.stackCount
-			total = total + item.stackCount * (select(11, C.Item.GetItemInfo(item.itemID)) or 0)
+			total = total + item.stackCount * (select(11, C.Item.GetItemInfo(id)) or 0)
 		end
 	end
 
@@ -242,7 +261,7 @@ function Button:GetReport()
 end
 
 function Button:AnyJunk()
-	return Scrap:IterateJunk()()
+	return self:IterateSaleItems()()
 end
 
 function Button:Repair()
