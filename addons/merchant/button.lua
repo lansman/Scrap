@@ -200,7 +200,7 @@ function Button:IterateSaleItems()
 				local quality = item.quality
 				local api = WhatToDisenchantVendorCompareAPI
 				if (not issecretvalue or not issecretvalue(quality)) and type(quality) == 'number'
-					and (quality ~= 1 or Scrap:CanSellWhiteGear(id, bag, slot)
+					and (quality ~= 1 or (Scrap.junk and Scrap.junk[id] == true) or Scrap:CanSellWhiteGear(id, bag, slot)
 						and api and api.WhiteGearWasMarked and api.WhiteGearWasMarked(id, bag, slot, item)) then
 					return bag, slot, id, item
 				end
