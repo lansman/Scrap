@@ -67,7 +67,8 @@ function Spotlight:UpdateButton(frame, button)
 		local isJunk, recommended
 		if id then
 			isJunk, recommended = Scrap:IsJunk(id, bag, slot, Scrap.sets.markWhiteGear)
-			if isJunk and C.Container.GetContainerItemInfo then
+			-- A manual list entry remains visible even when the merchant filters it out.
+			if isJunk and Scrap.junk[id] ~= true and C.Container.GetContainerItemInfo then
 				local item = C.Container.GetContainerItemInfo(bag, slot)
 				if item and (not issecrettable or not issecrettable(item)) then
 					local quality = item.quality
