@@ -60,7 +60,7 @@ function Spotlight:UpdateContainer(frame)
 end
 
 function Spotlight:UpdateButton(frame, button)
-	if button:IsShown() then
+	if button and button:IsShown() then
 		local bag = button.GetBagID and button:GetBagID() or button.bagID or frame:GetID()
 		local slot = button:GetID()
 		local id = C.Container.GetContainerItemID(bag, slot)
